@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Date picker patterns — comparison</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #F5F6FA;
+    color: #1A1A1A;
+    padding: 32px 24px 80px;
+    line-height: 1.5;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  header { margin-bottom: 32px; }
+  header h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+  header p { font-size: 14px; color: #5F5F5F; }
+
+  .pattern {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+    border: 0.5px solid rgba(0,0,0,0.08);
+  }
+  .pattern-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 4px; gap: 12px; flex-wrap: wrap;
+  }
+  .pattern-title { font-size: 16px; font-weight: 600; }
+  .pattern-source { font-size: 12px; color: #888; }
+  .pattern-desc { font-size: 13px; color: #5F5F5F; margin-bottom: 18px; }
+
+  .demo-area {
+    background: #FAFBFC;
+    border: 0.5px solid rgba(0,0,0,0.06);
+    border-radius: 8px;
+    padding: 20px;
+    min-height: 80px;
+    position: relative;
+  }
+
+  /* ---- Trigger button (shared) ---- */
+  .trigger {
+    background: #FFFFFF;
+    border: 1px solid #DCDEE3;
+    border-radius: 8px;
+    padding: 0 12px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    color: #1A1A1A;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .trigger:hover { border-color: #B8BCC4; }
+  .trigger.open {
+    border-color: #1A6FE8;
+    box-shadow: 0 0 0 3px rgba(26,111,232,0.12);
+  }
+  .trigger .cal-icon { width: 14px; height: 14px; opacity: 0.7; flex-shrink: 0; }
+  .trigger .chev {
+    width: 12px; height: 12px; opacity: 0.6;
+    transition: transform 0.15s;
+  }
+  .trigger.open .chev { transform: rotate(180deg); }
+
+  /* ---- Generic popover ---- */
+  .popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    background: #FFFFFF;
+    border: 0.5px solid rgba(0,0,0,0.12);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 100;
+    display: none;
+  }
+  .popover.show { display: block; }
+
+  /* ---------- Pattern 1: Dual calendar ---------- */
+  .p1-popover { width: 620px; display: none; }
+  .p1-popover.show { display: flex; }
+  .p1-rail {
+    border-right: 0.5px solid rgba(0,0,0,0.08);
+    padding: 8px;
+    width: 140px;
+    flex-shrink: 0;
+  }
+  .preset {
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #5F5F5F;
+    user-select: none;
+  }
+  .preset:hover { background: #F5F6FA; }
+  .preset.active {
+    background: #E8F0FE;
+    color: #1A6FE8;
+    font-weight: 500;
+  }
+  .p1-cal-area { flex: 1; padding: 14px; }
+  .date-inputs {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .date-input-wrap { flex: 1; }
+  .date-input-label {
+    font-size: 11px; color: #888; margin-bottom: 4px;
+  }
+  .date-input-box {
+    border: 1px solid #DCDEE3;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    background: #FFFFFF;
+  }
+  .date-input-box.active { border-color: #1A6FE8; }
+  .calendars-row {
+    display: flex; gap: 16px;
+  }
+  .calendar { flex: 1; }
+  .cal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  .cal-header span { font-size: 12px; font-weight: 500; }
+  .cal-nav {
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; cursor: pointer; color: #888;
+    background: transparent; border: none;
+  }
+  .cal-nav:hover { background: #F5F6FA; color: #1A1A1A; }
+  .cal-nav.invisible { visibility: hidden; }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    font-size: 11px;
+  }
+  .cal-grid .dow {
+    text-align: center;
+    color: #B0B0B0;
+    padding: 4px 0;
+    font-weight: 500;
+  }
+  .cal-day {
+    text-align: center;
+    padding: 5px 0;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    font-size: 11px;
+  }
+  .cal-day:hover { background: #F5F6FA; }
+  .cal-day.muted { color: #C8C8C8; cursor: default; }
+  .cal-day.muted:hover { background: transparent; }
+  .cal-day.in-range {
+    background: #E8F0FE;
+    border-radius: 0;
+  }
+  .cal-day.range-start, .cal-day.range-end {
+    background: #1A6FE8;
+    color: white;
+    border-radius: 50%;
+    font-weight: 500;
+  }
+  .cal-day.range-start.has-end { border-radius: 50% 0 0 50%; }
+  .cal-day.range-end { border-radius: 0 50% 50% 0; }
+  .cal-day.range-start.range-end { border-radius: 50%; }
+
+  .popover-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px; padding-top: 12px;
+    border-top: 0.5px solid rgba(0,0,0,0.08);
+  }
+  .footer-info { font-size: 11px; color: #888; }
+  .footer-actions { display: flex; gap: 8px; }
+  .btn {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid #DCDEE3;
+    background: #FFFFFF;
+    color: #1A1A1A;
+  }
+  .btn:hover { background: #F5F6FA; }
+  .btn.primary {
+    background: #1A6FE8; color: white; border-color: #1A6FE8;
+  }
+  .btn.primary:hover { background: #155DC9; border-color: #155DC9; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ---------- Pattern 2: Natural language ---------- */
+  .p2-popover { width: 320px; padding: 8px; }
+  .p2-input {
+    width: 100%;
+    border: 1px solid #DCDEE3;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    margin-bottom: 8px;
+  }
+  .p2-input:focus { outline: none; border-color: #1A6FE8; }
+  .p2-suggestion {
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #1A1A1A;
+  }
+  .p2-suggestion:hover { background: #F5F6FA; }
+  .p2-suggestion .hint { font-size: 11px; color: #888; }
+  .p2-fallback {
+    font-size: 11px;
+    color: #888;
+    padding: 8px 10px;
+    border-top: 0.5px solid rgba(0,0,0,0.08);
+    margin-top: 4px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .p2-fallback:hover { color: #1A6FE8; }
+
+  /* ---------- Pattern 3: Preset-only with stage swap ---------- */
+  .p3-popover { width: 220px; padding: 4px; }
+  .p3-popover.expanded { width: 360px; padding: 0; }
+  .p3-presets {
+    padding: 4px;
+  }
+  .p3-preset {
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .p3-preset:hover { background: #F5F6FA; }
+  .p3-preset.active {
+    background: #E8F0FE;
+    color: #1A6FE8;
+    font-weight: 500;
+  }
+  .p3-preset .arrow { color: #B0B0B0; font-size: 14px; }
+  .p3-divider {
+    height: 0.5px;
+    background: rgba(0,0,0,0.08);
+    margin: 4px 6px;
+  }
+  .p3-custom-stage { display: none; padding: 12px; }
+  .p3-custom-stage.show { display: block; }
+  .p3-back {
+    font-size: 12px;
+    color: #1A6FE8;
+    cursor: pointer;
+    margin-bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* ---------- Pattern 4: Comparison toggle ---------- */
+  .p4-popover { width: 660px; display: none; }
+  .p4-popover.show { display: flex; }
+  .p4-rail {
+    border-right: 0.5px solid rgba(0,0,0,0.08);
+    padding: 8px;
+    width: 140px;
+    flex-shrink: 0;
+  }
+  .p4-cal-area { flex: 1; padding: 14px; }
+  .compare-section {
+    margin-top: 14px;
+    padding: 12px;
+    background: #FAFBFC;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.06);
+  }
+  .compare-toggle {
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; user-select: none;
+  }
+  .compare-toggle input { cursor: pointer; }
+  .compare-toggle label {
+    font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .compare-options {
+    display: none;
+    margin-top: 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .compare-options.show { display: flex; }
+  .compare-pill {
+    font-size: 11px;
+    padding: 5px 10px;
+    border: 1px solid #DCDEE3;
+    border-radius: 14px;
+    background: white;
+    cursor: pointer;
+    color: #5F5F5F;
+  }
+  .compare-pill.active {
+    border-color: #1A6FE8;
+    background: #E8F0FE;
+    color: #1A6FE8;
+  }
+  .compare-range-text {
+    font-size: 11px;
+    color: #888;
+    margin-top: 8px;
+  }
+  /* compare highlight on calendar */
+  .cal-day.compare-range {
+    background: rgba(26,111,232,0.08);
+    border: 1px dashed rgba(26,111,232,0.4);
+    box-sizing: border-box;
+  }
+  .cal-day.compare-edge {
+    background: rgba(26,111,232,0.18);
+    border: 1px dashed rgba(26,111,232,0.6);
+    box-sizing: border-box;
+  }
+
+  /* ---------- Pattern 5: Segmented control ---------- */
+  .p5-segmented {
+    display: inline-flex;
+    background: #F0F1F4;
+    border-radius: 8px;
+    padding: 3px;
+  }
+  .p5-segment {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #5F5F5F;
+    user-select: none;
+    transition: all 0.15s;
+  }
+  .p5-segment:hover { color: #1A1A1A; }
+  .p5-segment.active {
+    background: white;
+    color: #1A1A1A;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  /* state preview area below each demo */
+  .state-preview {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #5F5F5F;
+    padding: 8px 12px;
+    background: #FAFBFC;
+    border-left: 2px solid #1A6FE8;
+    border-radius: 0 4px 4px 0;
+  }
+  .state-preview strong { color: #1A1A1A; font-weight: 500; }
+
+  .verdict {
+    background: #FFFCF0;
+    border: 0.5px solid #F0E6C8;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-top: 24px;
+  }
+  .verdict h3 {
+    font-size: 14px; font-weight: 600; margin-bottom: 10px;
+  }
+  .verdict p {
+    font-size: 13px; color: #5F5F5F; margin-bottom: 8px; line-height: 1.6;
+  }
+
+  /* SVG icon helpers */
+  .icon { width: 14px; height: 14px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Date picker patterns — interactive comparison</h1>
+    <p>Five patterns, all functional. Click each trigger to open. Use this to feel the differences before picking one for the seller hub.</p>
+  </header>
+
+  <!-- ============ PATTERN 1: Dual-calendar popover ============ -->
+  <div class="pattern">
+    <div class="pattern-head">
+      <div class="pattern-title">1. Dual-calendar popover</div>
+      <div class="pattern-source">Stripe · Mixpanel · GA4 · Amplitude</div>
+    </div>
+    <div class="pattern-desc">Presets on the left rail, two months side-by-side. Click a preset, or pick a custom range by clicking start then end on the calendars.</div>
+    <div class="demo-area">
+      <button class="trigger" id="p1-trigger">
+        <svg class="cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="p1-label">Last 30 days</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="popover p1-popover" id="p1-popover">
+        <div class="p1-rail" id="p1-rail"></div>
+        <div class="p1-cal-area">
+          <div class="date-inputs">
+            <div class="date-input-wrap">
+              <div class="date-input-label">Start date</div>
+              <div class="date-input-box" id="p1-start">—</div>
+            </div>
+            <div class="date-input-wrap">
+              <div class="date-input-label">End date</div>
+              <div class="date-input-box" id="p1-end">—</div>
+            </div>
+          </div>
+          <div class="calendars-row" id="p1-calendars"></div>
+          <div class="popover-footer">
+            <div class="footer-info" id="p1-info"></div>
+            <div class="footer-actions">
+              <button class="btn" id="p1-cancel">Cancel</button>
+              <button class="btn primary" id="p1-apply">Apply</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="state-preview" id="p1-state">Selected: <strong>Last 30 days</strong></div>
+    </div>
+  </div>
+
+  <!-- ============ PATTERN 2: Natural language ============ -->
+  <div class="pattern">
+    <div class="pattern-head">
+      <div class="pattern-title">2. Natural-language input</div>
+      <div class="pattern-source">Linear · Notion · Height</div>
+    </div>
+    <div class="pattern-desc">Type "last 7 days", "yesterday", "since april 1", "Q1" and it parses. Suggestions appear as you type. Calendar fallback below.</div>
+    <div class="demo-area">
+      <button class="trigger" id="p2-trigger">
+        <svg class="cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="p2-label">Last 30 days</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="popover p2-popover" id="p2-popover">
+        <input type="text" class="p2-input" id="p2-input" placeholder='Try "last 7 days" or "since april 1"' autocomplete="off" />
+        <div id="p2-suggestions"></div>
+        <div class="p2-fallback">Or pick from calendar →</div>
+      </div>
+      <div class="state-preview" id="p2-state">Selected: <strong>Last 30 days</strong></div>
+    </div>
+  </div>
+
+  <!-- ============ PATTERN 3: Preset-only with stage swap ============ -->
+  <div class="pattern">
+    <div class="pattern-head">
+      <div class="pattern-title">3. Preset-only dropdown, calendar in second stage</div>
+      <div class="pattern-source">Shopify · Meta Ads Manager · GA mobile</div>
+    </div>
+    <div class="pattern-desc">Compact dropdown by default. "Custom range" expands the popover to reveal a single calendar — keeps 80% of users in a tight flow.</div>
+    <div class="demo-area">
+      <button class="trigger" id="p3-trigger">
+        <svg class="cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="p3-label">Last 30 days</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="popover p3-popover" id="p3-popover">
+        <div class="p3-presets" id="p3-presets-list"></div>
+        <div class="p3-custom-stage" id="p3-custom">
+          <div class="p3-back" id="p3-back">← Back</div>
+          <div class="date-inputs">
+            <div class="date-input-wrap">
+              <div class="date-input-label">Start</div>
+              <div class="date-input-box" id="p3-start">—</div>
+            </div>
+            <div class="date-input-wrap">
+              <div class="date-input-label">End</div>
+              <div class="date-input-box" id="p3-end">—</div>
+            </div>
+          </div>
+          <div id="p3-calendar"></div>
+          <div class="popover-footer">
+            <div class="footer-info"></div>
+            <div class="footer-actions">
+              <button class="btn primary" id="p3-apply">Apply</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="state-preview" id="p3-state">Selected: <strong>Last 30 days</strong></div>
+    </div>
+  </div>
+
+  <!-- ============ PATTERN 4: Dual-calendar with compare toggle ============ -->
+  <div class="pattern">
+    <div class="pattern-head">
+      <div class="pattern-title">4. Dual-calendar with comparison toggle</div>
+      <div class="pattern-source">GA4 · Amplitude · Looker</div>
+    </div>
+    <div class="pattern-desc">Same as pattern 1, plus "Compare to: previous period / previous year" toggle. Comparison range shows as dashed highlight on the calendars. This is the recommended pattern for the seller hub.</div>
+    <div class="demo-area">
+      <button class="trigger" id="p4-trigger">
+        <svg class="cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="p4-label">Last 30 days vs previous period</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="popover p4-popover" id="p4-popover">
+        <div class="p4-rail" id="p4-rail"></div>
+        <div class="p4-cal-area">
+          <div class="date-inputs">
+            <div class="date-input-wrap">
+              <div class="date-input-label">Start date</div>
+              <div class="date-input-box" id="p4-start">—</div>
+            </div>
+            <div class="date-input-wrap">
+              <div class="date-input-label">End date</div>
+              <div class="date-input-box" id="p4-end">—</div>
+            </div>
+          </div>
+          <div class="calendars-row" id="p4-calendars"></div>
+          <div class="compare-section">
+            <div class="compare-toggle">
+              <input type="checkbox" id="p4-compare-check" checked />
+              <label for="p4-compare-check">Compare to</label>
+            </div>
+            <div class="compare-options show" id="p4-compare-options">
+              <div class="compare-pill active" data-compare="previous">Previous period</div>
+              <div class="compare-pill" data-compare="year">Previous year</div>
+              <div class="compare-pill" data-compare="custom">Custom</div>
+            </div>
+            <div class="compare-range-text" id="p4-compare-range"></div>
+          </div>
+          <div class="popover-footer">
+            <div class="footer-info" id="p4-info"></div>
+            <div class="footer-actions">
+              <button class="btn" id="p4-cancel">Cancel</button>
+              <button class="btn primary" id="p4-apply">Apply</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="state-preview" id="p4-state">Selected: <strong>Last 30 days</strong> · Comparing to <strong>previous period</strong></div>
+    </div>
+  </div>
+
+  <!-- ============ PATTERN 5: Segmented control ============ -->
+  <div class="pattern">
+    <div class="pattern-head">
+      <div class="pattern-title">5. Inline segmented control</div>
+      <div class="pattern-source">Robinhood · Apple Health · Vercel</div>
+    </div>
+    <div class="pattern-desc">No dropdown — pills directly on the page. Fastest possible switching. Only works when 4-5 presets cover the use case.</div>
+    <div class="demo-area">
+      <div class="p5-segmented" id="p5-segmented">
+        <div class="p5-segment" data-range="today">Today</div>
+        <div class="p5-segment" data-range="7d">7D</div>
+        <div class="p5-segment active" data-range="30d">30D</div>
+        <div class="p5-segment" data-range="90d">90D</div>
+        <div class="p5-segment" data-range="1y">1Y</div>
+        <div class="p5-segment" data-range="custom">Custom</div>
+      </div>
+      <div class="state-preview" id="p5-state">Selected: <strong>30D</strong></div>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <h3>Recommendation for Noon Partners Seller Hub</h3>
+    <p><strong>Ship pattern 1 now, evolve to pattern 4.</strong> Sellers will ask "did spend go up vs last week?" — that's pattern 4's whole purpose. Building it from day one avoids a dashboard rework later.</p>
+    <p><strong>Avoid pattern 2</strong> until you have telemetry showing power users. Arabic/English natural language parsing is a rabbit hole.</p>
+    <p><strong>Avoid pattern 5</strong> — you have 6 presets already, so the segmented control gets cramped. It also forces a separate flow for custom ranges.</p>
+  </div>
+</div>
+
+<script>
+// ============================================
+// Date helpers
+// ============================================
+const TODAY = new Date(2026, 4, 5); // May 5, 2026 — pinned for the prototype
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW = ['M','T','W','T','F','S','S'];
+
+function fmt(d) {
+  if (!d) return '—';
+  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+function fmtShort(d) {
+  if (!d) return '—';
+  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+}
+function addDays(d, n) {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+function addMonths(d, n) {
+  const r = new Date(d);
+  r.setMonth(r.getMonth() + n);
+  return r;
+}
+function sameDay(a, b) {
+  if (!a || !b) return false;
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+function inRange(d, start, end) {
+  if (!d || !start || !end) return false;
+  return d >= start && d <= end;
+}
+function startOfMonth(d) {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+function rangeFmt(start, end) {
+  if (!start || !end) return '—';
+  if (start.getFullYear() === end.getFullYear()) {
+    if (start.getMonth() === end.getMonth() && start.getDate() === end.getDate()) {
+      return fmt(start);
+    }
+    return `${fmtShort(start)} – ${fmt(end)}`;
+  }
+  return `${fmt(start)} – ${fmt(end)}`;
+}
+function daysBetween(a, b) {
+  return Math.round((b - a) / (1000 * 60 * 60 * 24)) + 1;
+}
+
+// Preset definitions
+const PRESETS = [
+  { id: 'today',    label: 'Today',        compute: () => ({ start: TODAY, end: TODAY }) },
+  { id: 'yest',     label: 'Yesterday',    compute: () => { const d = addDays(TODAY, -1); return { start: d, end: d }; } },
+  { id: '7d',       label: 'Last 7 days',  compute: () => ({ start: addDays(TODAY, -6), end: TODAY }) },
+  { id: '30d',      label: 'Last 30 days', compute: () => ({ start: addDays(TODAY, -29), end: TODAY }) },
+  { id: 'lastmo',   label: 'Last month',   compute: () => {
+      const lm = new Date(TODAY.getFullYear(), TODAY.getMonth() - 1, 1);
+      const end = new Date(TODAY.getFullYear(), TODAY.getMonth(), 0);
+      return { start: lm, end: end };
+    } },
+  { id: '90d',      label: 'Last 90 days', compute: () => ({ start: addDays(TODAY, -89), end: TODAY }) },
+];
+
+// ============================================
+// Calendar renderer (used by P1, P3, P4)
+// ============================================
+function renderCalendar(monthDate, opts) {
+  const { selStart, selEnd, hover, compareStart, compareEnd, onDayClick, onDayHover, showNavLeft, showNavRight, onNav } = opts;
+  const wrap = document.createElement('div');
+  wrap.className = 'calendar';
+
+  const header = document.createElement('div');
+  header.className = 'cal-header';
+
+  const navL = document.createElement('button');
+  navL.className = 'cal-nav' + (showNavLeft ? '' : ' invisible');
+  navL.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>';
+  navL.addEventListener('click', () => onNav && onNav(-1));
+
+  const title = document.createElement('span');
+  title.textContent = `${MONTH_NAMES[monthDate.getMonth()]} ${monthDate.getFullYear()}`;
+
+  const navR = document.createElement('button');
+  navR.className = 'cal-nav' + (showNavRight ? '' : ' invisible');
+  navR.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>';
+  navR.addEventListener('click', () => onNav && onNav(1));
+
+  header.appendChild(navL);
+  header.appendChild(title);
+  header.appendChild(navR);
+  wrap.appendChild(header);
+
+  const grid = document.createElement('div');
+  grid.className = 'cal-grid';
+
+  // Day-of-week header
+  DOW.forEach(d => {
+    const c = document.createElement('div');
+    c.className = 'dow';
+    c.textContent = d;
+    grid.appendChild(c);
+  });
+
+  // Figure out first day grid index (Monday-start)
+  const first = startOfMonth(monthDate);
+  const firstDow = (first.getDay() + 6) % 7; // Mon=0
+  const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+
+  // Leading days from prev month
+  for (let i = 0; i < firstDow; i++) {
+    const d = addDays(first, i - firstDow);
+    const cell = makeDayCell(d, true, opts);
+    grid.appendChild(cell);
+  }
+  // Days in this month
+  for (let i = 1; i <= daysInMonth; i++) {
+    const d = new Date(monthDate.getFullYear(), monthDate.getMonth(), i);
+    const cell = makeDayCell(d, false, opts);
+    grid.appendChild(cell);
+  }
+  // Trailing days
+  const total = firstDow + daysInMonth;
+  const trail = (7 - (total % 7)) % 7;
+  for (let i = 1; i <= trail; i++) {
+    const d = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, i);
+    const cell = makeDayCell(d, true, opts);
+    grid.appendChild(cell);
+  }
+
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+function makeDayCell(date, muted, opts) {
+  const { selStart, selEnd, hover, compareStart, compareEnd, onDayClick, onDayHover } = opts;
+  const cell = document.createElement('div');
+  cell.className = 'cal-day';
+  cell.textContent = date.getDate();
+  if (muted) cell.classList.add('muted');
+
+  // Determine effective end for hover preview
+  const effEnd = selEnd || (selStart && hover && hover > selStart ? hover : null);
+
+  if (selStart && effEnd && date >= selStart && date <= effEnd) {
+    cell.classList.add('in-range');
+  }
+  if (sameDay(date, selStart)) {
+    cell.classList.add('range-start');
+    if (effEnd && !sameDay(selStart, effEnd)) cell.classList.add('has-end');
+  }
+  if (effEnd && sameDay(date, effEnd) && !sameDay(date, selStart)) {
+    cell.classList.add('range-end');
+  }
+
+  // Compare range overlay (only if not in main selection)
+  if (compareStart && compareEnd && date >= compareStart && date <= compareEnd) {
+    const isMainSel = (selStart && effEnd && date >= selStart && date <= effEnd);
+    if (!isMainSel) {
+      if (sameDay(date, compareStart) || sameDay(date, compareEnd)) {
+        cell.classList.add('compare-edge');
+      } else {
+        cell.classList.add('compare-range');
+      }
+    }
+  }
+
+  if (!muted) {
+    cell.addEventListener('click', () => onDayClick && onDayClick(date));
+    cell.addEventListener('mouseenter', () => onDayHover && onDayHover(date));
+  }
+  return cell;
+}
+
+// ============================================
+// PATTERN 1: Dual-calendar
+// ============================================
+class P1 {
+  constructor() {
+    this.trigger = document.getElementById('p1-trigger');
+    this.popover = document.getElementById('p1-popover');
+    this.label = document.getElementById('p1-label');
+    this.state = document.getElementById('p1-state');
+    this.rail = document.getElementById('p1-rail');
+    this.cals = document.getElementById('p1-calendars');
+    this.startEl = document.getElementById('p1-start');
+    this.endEl = document.getElementById('p1-end');
+    this.info = document.getElementById('p1-info');
+
+    // committed selection
+    const { start, end } = PRESETS.find(p => p.id === '30d').compute();
+    this.committedStart = start;
+    this.committedEnd = end;
+    this.committedPreset = '30d';
+
+    // working selection (during edit)
+    this.workStart = start;
+    this.workEnd = end;
+    this.workPreset = '30d';
+    this.hover = null;
+    this.leftMonth = startOfMonth(addMonths(end, -1));
+    this.pickingState = 'start'; // 'start' | 'end'
+
+    this.trigger.addEventListener('click', e => {
+      e.stopPropagation();
+      this.toggle();
+    });
+    document.getElementById('p1-cancel').addEventListener('click', () => this.close());
+    document.getElementById('p1-apply').addEventListener('click', () => this.apply());
+
+    this.renderRail();
+    this.renderCals();
+  }
+  toggle() {
+    if (this.popover.classList.contains('show')) {
+      this.close();
+    } else {
+      // reset working state to committed
+      this.workStart = this.committedStart;
+      this.workEnd = this.committedEnd;
+      this.workPreset = this.committedPreset;
+      this.pickingState = 'start';
+      this.leftMonth = startOfMonth(addMonths(this.workEnd, -1));
+      this.popover.classList.add('show');
+      this.trigger.classList.add('open');
+      this.renderRail();
+      this.renderCals();
+      this.updateInputs();
+    }
+  }
+  close() {
+    this.popover.classList.remove('show');
+    this.trigger.classList.remove('open');
+  }
+  apply() {
+    this.committedStart = this.workStart;
+    this.committedEnd = this.workEnd;
+    this.committedPreset = this.workPreset;
+    this.updateLabel();
+    this.close();
+  }
+  updateLabel() {
+    const preset = PRESETS.find(p => p.id === this.committedPreset);
+    if (preset) {
+      this.label.textContent = preset.label;
+      this.state.innerHTML = `Selected: <strong>${preset.label}</strong> (${rangeFmt(this.committedStart, this.committedEnd)})`;
+    } else {
+      this.label.textContent = rangeFmt(this.committedStart, this.committedEnd);
+      this.state.innerHTML = `Selected: <strong>Custom range</strong> — ${rangeFmt(this.committedStart, this.committedEnd)}`;
+    }
+  }
+  renderRail() {
+    this.rail.innerHTML = '';
+    PRESETS.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'preset' + (this.workPreset === p.id ? ' active' : '');
+      el.textContent = p.label;
+      el.addEventListener('click', () => {
+        const { start, end } = p.compute();
+        this.workStart = start;
+        this.workEnd = end;
+        this.workPreset = p.id;
+        this.pickingState = 'start';
+        this.leftMonth = startOfMonth(addMonths(end, -1));
+        this.renderRail();
+        this.renderCals();
+        this.updateInputs();
+      });
+      this.rail.appendChild(el);
+    });
+    // Custom row
+    const custom = document.createElement('div');
+    custom.className = 'preset' + (this.workPreset === null ? ' active' : '');
+    custom.textContent = 'Custom range';
+    this.rail.appendChild(custom);
+  }
+  updateInputs() {
+    this.startEl.textContent = fmt(this.workStart);
+    this.endEl.textContent = fmt(this.workEnd);
+    this.startEl.classList.toggle('active', this.pickingState === 'start');
+    this.endEl.classList.toggle('active', this.pickingState === 'end');
+    if (this.workStart && this.workEnd) {
+      this.info.textContent = `${daysBetween(this.workStart, this.workEnd)} days`;
+    } else {
+      this.info.textContent = '';
+    }
+  }
+  renderCals() {
+    this.cals.innerHTML = '';
+    const opts = {
+      selStart: this.workStart,
+      selEnd: this.workEnd,
+      hover: this.hover,
+      onDayClick: (d) => this.handleClick(d),
+      onDayHover: (d) => this.handleHover(d),
+    };
+    const left = renderCalendar(this.leftMonth, {
+      ...opts,
+      showNavLeft: true,
+      showNavRight: false,
+      onNav: (n) => { this.leftMonth = addMonths(this.leftMonth, n); this.renderCals(); }
+    });
+    const right = renderCalendar(addMonths(this.leftMonth, 1), {
+      ...opts,
+      showNavLeft: false,
+      showNavRight: true,
+      onNav: (n) => { this.leftMonth = addMonths(this.leftMonth, n); this.renderCals(); }
+    });
+    this.cals.appendChild(left);
+    this.cals.appendChild(right);
+  }
+  handleClick(d) {
+    if (this.pickingState === 'start' || !this.workStart || (this.workStart && this.workEnd)) {
+      this.workStart = d;
+      this.workEnd = null;
+      this.workPreset = null;
+      this.pickingState = 'end';
+    } else {
+      if (d < this.workStart) {
+        this.workEnd = this.workStart;
+        this.workStart = d;
+      } else {
+        this.workEnd = d;
+      }
+      this.workPreset = null;
+      this.pickingState = 'start';
+    }
+    this.hover = null;
+    this.renderRail();
+    this.renderCals();
+    this.updateInputs();
+  }
+  handleHover(d) {
+    if (this.pickingState === 'end' && this.workStart && !this.workEnd) {
+      this.hover = d;
+      this.renderCals();
+    }
+  }
+}
+
+// ============================================
+// PATTERN 2: Natural-language input
+// ============================================
+class P2 {
+  constructor() {
+    this.trigger = document.getElementById('p2-trigger');
+    this.popover = document.getElementById('p2-popover');
+    this.label = document.getElementById('p2-label');
+    this.state = document.getElementById('p2-state');
+    this.input = document.getElementById('p2-input');
+    this.suggestionsEl = document.getElementById('p2-suggestions');
+
+    this.trigger.addEventListener('click', e => {
+      e.stopPropagation();
+      this.toggle();
+    });
+    this.input.addEventListener('input', () => this.renderSuggestions());
+    this.input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const parsed = this.parse(this.input.value);
+        if (parsed) this.commit(parsed);
+      }
+    });
+
+    this.renderSuggestions();
+  }
+  toggle() {
+    if (this.popover.classList.contains('show')) {
+      this.close();
+    } else {
+      this.popover.classList.add('show');
+      this.trigger.classList.add('open');
+      this.input.value = '';
+      this.renderSuggestions();
+      setTimeout(() => this.input.focus(), 50);
+    }
+  }
+  close() {
+    this.popover.classList.remove('show');
+    this.trigger.classList.remove('open');
+  }
+  parse(text) {
+    const q = text.toLowerCase().trim();
+    if (!q) return null;
+
+    // last N days
+    let m = q.match(/^last\s+(\d+)\s+days?$/);
+    if (m) {
+      const n = parseInt(m[1]);
+      return { label: `Last ${n} days`, start: addDays(TODAY, -(n-1)), end: TODAY };
+    }
+    if (q === 'today') return { label: 'Today', start: TODAY, end: TODAY };
+    if (q === 'yesterday') {
+      const d = addDays(TODAY, -1);
+      return { label: 'Yesterday', start: d, end: d };
+    }
+    if (q === 'this week' || q === 'last week') {
+      const dow = (TODAY.getDay() + 6) % 7;
+      const monStart = q === 'this week' ? addDays(TODAY, -dow) : addDays(TODAY, -dow - 7);
+      return { label: q.charAt(0).toUpperCase() + q.slice(1), start: monStart, end: addDays(monStart, 6) };
+    }
+    if (q === 'this month' || q === 'last month') {
+      if (q === 'this month') {
+        return { label: 'This month', start: startOfMonth(TODAY), end: TODAY };
+      }
+      const lm = new Date(TODAY.getFullYear(), TODAY.getMonth() - 1, 1);
+      const end = new Date(TODAY.getFullYear(), TODAY.getMonth(), 0);
+      return { label: 'Last month', start: lm, end: end };
+    }
+    // Q1/Q2/Q3/Q4
+    m = q.match(/^q([1-4])$/);
+    if (m) {
+      const q1 = (parseInt(m[1]) - 1) * 3;
+      const start = new Date(TODAY.getFullYear(), q1, 1);
+      const end = new Date(TODAY.getFullYear(), q1 + 3, 0);
+      return { label: `Q${m[1]} ${TODAY.getFullYear()}`, start, end };
+    }
+    // since <month> <day>
+    m = q.match(/^since\s+(\w+)\s+(\d+)$/);
+    if (m) {
+      const monthIdx = MONTH_NAMES.findIndex(mn => mn.toLowerCase().startsWith(m[1])) ;
+      if (monthIdx >= 0) {
+        const start = new Date(TODAY.getFullYear(), monthIdx, parseInt(m[2]));
+        return { label: `Since ${MONTH_SHORT[monthIdx]} ${m[2]}`, start, end: TODAY };
+      }
+    }
+    return null;
+  }
+  renderSuggestions() {
+    const q = this.input.value.toLowerCase().trim();
+    const all = [
+      { text: 'Today', hint: '' },
+      { text: 'Yesterday', hint: '' },
+      { text: 'Last 7 days', hint: '' },
+      { text: 'Last 30 days', hint: '' },
+      { text: 'Last month', hint: '' },
+      { text: 'This week', hint: '' },
+      { text: 'Q1', hint: 'Jan – Mar' },
+      { text: 'Since April 1', hint: '' },
+    ];
+    const filtered = q ? all.filter(s => s.text.toLowerCase().includes(q)) : all.slice(0, 5);
+
+    // If query parses successfully and isn't in suggestions, surface as the top match
+    const parsed = this.parse(q);
+    this.suggestionsEl.innerHTML = '';
+
+    if (parsed && q) {
+      const match = document.createElement('div');
+      match.className = 'p2-suggestion';
+      match.style.background = '#E8F0FE';
+      match.style.color = '#1A6FE8';
+      match.innerHTML = `<span>${parsed.label}</span><span class="hint">${rangeFmt(parsed.start, parsed.end)}</span>`;
+      match.addEventListener('click', () => this.commit(parsed));
+      this.suggestionsEl.appendChild(match);
+    }
+
+    filtered.forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'p2-suggestion';
+      el.innerHTML = `<span>${s.text}</span><span class="hint">${s.hint}</span>`;
+      el.addEventListener('click', () => {
+        const p = this.parse(s.text.toLowerCase());
+        if (p) this.commit(p);
+      });
+      this.suggestionsEl.appendChild(el);
+    });
+  }
+  commit(parsed) {
+    this.label.textContent = parsed.label;
+    this.state.innerHTML = `Selected: <strong>${parsed.label}</strong> (${rangeFmt(parsed.start, parsed.end)})`;
+    this.close();
+  }
+}
+
+// ============================================
+// PATTERN 3: Preset-only with stage swap
+// ============================================
+class P3 {
+  constructor() {
+    this.trigger = document.getElementById('p3-trigger');
+    this.popover = document.getElementById('p3-popover');
+    this.label = document.getElementById('p3-label');
+    this.state = document.getElementById('p3-state');
+    this.presetsEl = document.getElementById('p3-presets-list');
+    this.customEl = document.getElementById('p3-custom');
+    this.calEl = document.getElementById('p3-calendar');
+    this.startEl = document.getElementById('p3-start');
+    this.endEl = document.getElementById('p3-end');
+
+    this.committedPreset = '30d';
+    this.workStart = null;
+    this.workEnd = null;
+    this.month = startOfMonth(TODAY);
+    this.hover = null;
+
+    this.trigger.addEventListener('click', e => { e.stopPropagation(); this.toggle(); });
+    document.getElementById('p3-back').addEventListener('click', () => this.showPresets());
+    document.getElementById('p3-apply').addEventListener('click', () => this.applyCustom());
+
+    this.renderPresets();
+  }
+  toggle() {
+    if (this.popover.classList.contains('show')) this.close();
+    else this.open();
+  }
+  open() {
+    this.popover.classList.add('show');
+    this.trigger.classList.add('open');
+    this.showPresets();
+  }
+  close() {
+    this.popover.classList.remove('show');
+    this.popover.classList.remove('expanded');
+    this.trigger.classList.remove('open');
+  }
+  showPresets() {
+    this.popover.classList.remove('expanded');
+    this.presetsEl.style.display = '';
+    this.customEl.classList.remove('show');
+  }
+  showCustom() {
+    this.popover.classList.add('expanded');
+    this.presetsEl.style.display = 'none';
+    this.customEl.classList.add('show');
+    this.workStart = null;
+    this.workEnd = null;
+    this.hover = null;
+    this.month = startOfMonth(TODAY);
+    this.renderCustom();
+    this.updateInputs();
+  }
+  renderPresets() {
+    this.presetsEl.innerHTML = '';
+    PRESETS.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'p3-preset' + (this.committedPreset === p.id ? ' active' : '');
+      el.textContent = p.label;
+      el.addEventListener('click', () => {
+        const { start, end } = p.compute();
+        this.committedPreset = p.id;
+        this.label.textContent = p.label;
+        this.state.innerHTML = `Selected: <strong>${p.label}</strong> (${rangeFmt(start, end)})`;
+        this.close();
+      });
+      this.presetsEl.appendChild(el);
+    });
+    const div = document.createElement('div');
+    div.className = 'p3-divider';
+    this.presetsEl.appendChild(div);
+    const custom = document.createElement('div');
+    custom.className = 'p3-preset';
+    custom.innerHTML = '<span>Custom range</span><span class="arrow">›</span>';
+    custom.addEventListener('click', () => this.showCustom());
+    this.presetsEl.appendChild(custom);
+  }
+  renderCustom() {
+    this.calEl.innerHTML = '';
+    const cal = renderCalendar(this.month, {
+      selStart: this.workStart,
+      selEnd: this.workEnd,
+      hover: this.hover,
+      onDayClick: (d) => this.handleClick(d),
+      onDayHover: (d) => {
+        if (this.workStart && !this.workEnd) {
+          this.hover = d;
+          this.renderCustom();
+        }
+      },
+      showNavLeft: true,
+      showNavRight: true,
+      onNav: (n) => { this.month = addMonths(this.month, n); this.renderCustom(); }
+    });
+    this.calEl.appendChild(cal);
+  }
+  handleClick(d) {
+    if (!this.workStart || (this.workStart && this.workEnd)) {
+      this.workStart = d;
+      this.workEnd = null;
+    } else {
+      if (d < this.workStart) {
+        this.workEnd = this.workStart;
+        this.workStart = d;
+      } else {
+        this.workEnd = d;
+      }
+    }
+    this.hover = null;
+    this.renderCustom();
+    this.updateInputs();
+  }
+  updateInputs() {
+    this.startEl.textContent = fmt(this.workStart);
+    this.endEl.textContent = fmt(this.workEnd);
+  }
+  applyCustom() {
+    if (this.workStart && this.workEnd) {
+      this.committedPreset = null;
+      this.label.textContent = rangeFmt(this.workStart, this.workEnd);
+      this.state.innerHTML = `Selected: <strong>Custom range</strong> — ${rangeFmt(this.workStart, this.workEnd)}`;
+      this.close();
+    }
+  }
+}
+
+// ============================================
+// PATTERN 4: Dual-calendar with comparison toggle
+// ============================================
+class P4 {
+  constructor() {
+    this.trigger = document.getElementById('p4-trigger');
+    this.popover = document.getElementById('p4-popover');
+    this.label = document.getElementById('p4-label');
+    this.state = document.getElementById('p4-state');
+    this.rail = document.getElementById('p4-rail');
+    this.cals = document.getElementById('p4-calendars');
+    this.startEl = document.getElementById('p4-start');
+    this.endEl = document.getElementById('p4-end');
+    this.info = document.getElementById('p4-info');
+    this.compareCheck = document.getElementById('p4-compare-check');
+    this.compareOpts = document.getElementById('p4-compare-options');
+    this.compareRangeEl = document.getElementById('p4-compare-range');
+
+    const { start, end } = PRESETS.find(p => p.id === '30d').compute();
+    this.committedStart = start;
+    this.committedEnd = end;
+    this.committedPreset = '30d';
+    this.committedCompareOn = true;
+    this.committedCompareMode = 'previous';
+
+    this.workStart = start;
+    this.workEnd = end;
+    this.workPreset = '30d';
+    this.workCompareOn = true;
+    this.workCompareMode = 'previous';
+    this.hover = null;
+    this.leftMonth = startOfMonth(addMonths(end, -1));
+    this.pickingState = 'start';
+
+    this.trigger.addEventListener('click', e => { e.stopPropagation(); this.toggle(); });
+    document.getElementById('p4-cancel').addEventListener('click', () => this.close());
+    document.getElementById('p4-apply').addEventListener('click', () => this.apply());
+    this.compareCheck.addEventListener('change', () => {
+      this.workCompareOn = this.compareCheck.checked;
+      this.compareOpts.classList.toggle('show', this.workCompareOn);
+      this.renderCals();
+      this.updateCompareText();
+    });
+    this.compareOpts.querySelectorAll('.compare-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        this.compareOpts.querySelectorAll('.compare-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        this.workCompareMode = p.dataset.compare;
+        this.renderCals();
+        this.updateCompareText();
+      });
+    });
+
+    this.renderRail();
+    this.renderCals();
+    this.updateCompareText();
+  }
+  computeCompareRange() {
+    if (!this.workCompareOn || !this.workStart || !this.workEnd) return null;
+    const days = daysBetween(this.workStart, this.workEnd);
+    if (this.workCompareMode === 'previous') {
+      return {
+        start: addDays(this.workStart, -days),
+        end: addDays(this.workStart, -1)
+      };
+    }
+    if (this.workCompareMode === 'year') {
+      return {
+        start: new Date(this.workStart.getFullYear() - 1, this.workStart.getMonth(), this.workStart.getDate()),
+        end: new Date(this.workEnd.getFullYear() - 1, this.workEnd.getMonth(), this.workEnd.getDate())
+      };
+    }
+    return null;
+  }
+  toggle() {
+    if (this.popover.classList.contains('show')) this.close();
+    else {
+      this.workStart = this.committedStart;
+      this.workEnd = this.committedEnd;
+      this.workPreset = this.committedPreset;
+      this.workCompareOn = this.committedCompareOn;
+      this.workCompareMode = this.committedCompareMode;
+      this.compareCheck.checked = this.workCompareOn;
+      this.compareOpts.classList.toggle('show', this.workCompareOn);
+      this.compareOpts.querySelectorAll('.compare-pill').forEach(x => {
+        x.classList.toggle('active', x.dataset.compare === this.workCompareMode);
+      });
+      this.pickingState = 'start';
+      this.leftMonth = startOfMonth(addMonths(this.workEnd, -1));
+      this.popover.classList.add('show');
+      this.trigger.classList.add('open');
+      this.renderRail();
+      this.renderCals();
+      this.updateInputs();
+      this.updateCompareText();
+    }
+  }
+  close() {
+    this.popover.classList.remove('show');
+    this.trigger.classList.remove('open');
+  }
+  apply() {
+    this.committedStart = this.workStart;
+    this.committedEnd = this.workEnd;
+    this.committedPreset = this.workPreset;
+    this.committedCompareOn = this.workCompareOn;
+    this.committedCompareMode = this.workCompareMode;
+    this.updateLabel();
+    this.close();
+  }
+  updateLabel() {
+    const preset = PRESETS.find(p => p.id === this.committedPreset);
+    const main = preset ? preset.label : rangeFmt(this.committedStart, this.committedEnd);
+    if (this.committedCompareOn) {
+      const mode = this.committedCompareMode === 'previous' ? 'previous period' : 'previous year';
+      this.label.textContent = `${main} vs ${mode}`;
+      this.state.innerHTML = `Selected: <strong>${main}</strong> · Comparing to <strong>${mode}</strong>`;
+    } else {
+      this.label.textContent = main;
+      this.state.innerHTML = `Selected: <strong>${main}</strong>`;
+    }
+  }
+  renderRail() {
+    this.rail.innerHTML = '';
+    PRESETS.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'preset' + (this.workPreset === p.id ? ' active' : '');
+      el.textContent = p.label;
+      el.addEventListener('click', () => {
+        const { start, end } = p.compute();
+        this.workStart = start;
+        this.workEnd = end;
+        this.workPreset = p.id;
+        this.pickingState = 'start';
+        this.leftMonth = startOfMonth(addMonths(end, -1));
+        this.renderRail();
+        this.renderCals();
+        this.updateInputs();
+        this.updateCompareText();
+      });
+      this.rail.appendChild(el);
+    });
+    const custom = document.createElement('div');
+    custom.className = 'preset' + (this.workPreset === null ? ' active' : '');
+    custom.textContent = 'Custom range';
+    this.rail.appendChild(custom);
+  }
+  updateInputs() {
+    this.startEl.textContent = fmt(this.workStart);
+    this.endEl.textContent = fmt(this.workEnd);
+    this.startEl.classList.toggle('active', this.pickingState === 'start');
+    this.endEl.classList.toggle('active', this.pickingState === 'end');
+    if (this.workStart && this.workEnd) {
+      this.info.textContent = `${daysBetween(this.workStart, this.workEnd)} days`;
+    } else {
+      this.info.textContent = '';
+    }
+  }
+  updateCompareText() {
+    const r = this.computeCompareRange();
+    if (r) {
+      this.compareRangeEl.textContent = `Comparing: ${rangeFmt(r.start, r.end)}`;
+    } else {
+      this.compareRangeEl.textContent = '';
+    }
+  }
+  renderCals() {
+    this.cals.innerHTML = '';
+    const compareR = this.computeCompareRange();
+    const opts = {
+      selStart: this.workStart,
+      selEnd: this.workEnd,
+      hover: this.hover,
+      compareStart: compareR ? compareR.start : null,
+      compareEnd: compareR ? compareR.end : null,
+      onDayClick: (d) => this.handleClick(d),
+      onDayHover: (d) => this.handleHover(d),
+    };
+    const left = renderCalendar(this.leftMonth, {
+      ...opts,
+      showNavLeft: true,
+      showNavRight: false,
+      onNav: (n) => { this.leftMonth = addMonths(this.leftMonth, n); this.renderCals(); }
+    });
+    const right = renderCalendar(addMonths(this.leftMonth, 1), {
+      ...opts,
+      showNavLeft: false,
+      showNavRight: true,
+      onNav: (n) => { this.leftMonth = addMonths(this.leftMonth, n); this.renderCals(); }
+    });
+    this.cals.appendChild(left);
+    this.cals.appendChild(right);
+  }
+  handleClick(d) {
+    if (this.pickingState === 'start' || !this.workStart || (this.workStart && this.workEnd)) {
+      this.workStart = d;
+      this.workEnd = null;
+      this.workPreset = null;
+      this.pickingState = 'end';
+    } else {
+      if (d < this.workStart) {
+        this.workEnd = this.workStart;
+        this.workStart = d;
+      } else {
+        this.workEnd = d;
+      }
+      this.workPreset = null;
+      this.pickingState = 'start';
+    }
+    this.hover = null;
+    this.renderRail();
+    this.renderCals();
+    this.updateInputs();
+    this.updateCompareText();
+  }
+  handleHover(d) {
+    if (this.pickingState === 'end' && this.workStart && !this.workEnd) {
+      this.hover = d;
+      this.renderCals();
+    }
+  }
+}
+
+// ============================================
+// PATTERN 5: Segmented control
+// ============================================
+class P5 {
+  constructor() {
+    this.seg = document.getElementById('p5-segmented');
+    this.state = document.getElementById('p5-state');
+    this.seg.querySelectorAll('.p5-segment').forEach(s => {
+      s.addEventListener('click', () => {
+        this.seg.querySelectorAll('.p5-segment').forEach(x => x.classList.remove('active'));
+        s.classList.add('active');
+        const r = s.dataset.range;
+        const map = { today: 'Today', '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', '1y': 'Last year', custom: 'Custom range' };
+        this.state.innerHTML = `Selected: <strong>${map[r]}</strong>`;
+      });
+    });
+  }
+}
+
+// Init
+const p1 = new P1();
+const p2 = new P2();
+const p3 = new P3();
+const p4 = new P4();
+const p5 = new P5();
+p1.updateLabel();
+p4.updateLabel();
+
+// Close on outside click
+document.addEventListener('click', (e) => {
+  [
+    { trigger: 'p1-trigger', popover: 'p1-popover', inst: p1 },
+    { trigger: 'p2-trigger', popover: 'p2-popover', inst: p2 },
+    { trigger: 'p3-trigger', popover: 'p3-popover', inst: p3 },
+    { trigger: 'p4-trigger', popover: 'p4-popover', inst: p4 },
+  ].forEach(({trigger, popover, inst}) => {
+    const t = document.getElementById(trigger);
+    const p = document.getElementById(popover);
+    if (p.classList.contains('show') && !p.contains(e.target) && !t.contains(e.target)) {
+      inst.close();
+    }
+  });
+});
+</script>
+
+</body>
+</html>
